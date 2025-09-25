@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sheet Music Player (YouTube)</title>
+  <style>
+    body{margin:0;font-family:sans-serif;background:#111;color:#eee;display:flex;justify-content:center}
+    .wrap{width:95%;max-width:1200px;padding:20px}
+    .grid{display:grid;grid-template-columns:1fr 400px;gap:16px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+    .list{display:flex;flex-direction:column;gap:20px}
+    .item{background:#1a1a1a;padding:12px;border-radius:8px}
+    .thumb img{width:100%;height:auto;display:block}
+    .title{font-weight:600;margin:6px 0}
+    .sub{color:#aaa;font-size:14px}
+    .player{background:#1a1a1a;padding:12px;border-radius:8px;position:sticky;top:20px;height:max-content}
+    iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:8px}
+    .controls{margin-top:8px;display:flex;gap:10px;align-items:center}
+    .btn{background:#333;border:0;color:#eee;padding:8px 12px;border-radius:6px;cursor:pointer}
+    .btn.play{background:#4c1d95}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <main class="grid">
+    <section class="list" id="list"></section>
+    <aside class="player">
+      <div id="player"></div>
+      <div class="controls">
+        <button class="btn" id="prev">◀◀</button>
+        <button class="btn play" id="play">▶ Play</button>
+        <button class="btn" id="next">▶▶</button>
+      </div>
+      <div id="nowTitle" style="margin-top:8px;font-weight:600">Not playing</div>
+    </aside>
+  </main>
+</div>
+
+<script>
+  // One YouTube video ID, each section has start/end
+  const videoId = "SiVF2i5-sXY";
+    const tracks = [
+        {id:1,title:'Flöte 1',sub:'1. Satz, T487-515',img:'images/fl_1.png',start: 823, end: 858},
+        {id:2,title:'Flöte 2',sub:'2. Satz, T142-156',img:'images/fl_2.png',start: 1487, end: 1525},
+        {id:3,title:'Klarinette 1',sub:'1. Satz, T1-20',img:'images/cl_1.png',start: 14, end: 100},
+        {id:4,title:'Klarinette 2',sub:'3. Satz, T64-72',img:'images/cl_2.png',start: 1777, end: 1787},
+        {id:5,title:'Klarinette 3',sub:'3. Satz, T98-105',img:'images/cl_3.png',start: 1817, end: 1824},
+    ];
+
+  let player, current=-1;
+  function onYouTubeIframeAPIReady(){
+    player = new YT.Player('player', {
+      videoId,
+      playerVars:{controls:1,rel:0},
+    });
+  }
+
+  function playIndex(i){
+    if(i<0||i>=tracks.length) return;
+    current=i;
+    const t=tracks[i];
+    player.loadVideoById({videoId,startSeconds:t.start,endSeconds:t.end,suggestedQuality:"default"});
+    document.getElementById('nowTitle').textContent=t.title+" — "+t.sub;
+    updateButtons();
+  }
+
+  function updateButtons(){
+    document.querySelectorAll('.item .play').forEach((b,idx)=>{b.textContent=(idx===current)?'⏸':'▶'});
+  }
+
+  const list=document.getElementById('list');
+  tracks.forEach((t,idx)=>{
+    const el=document.createElement('div'); el.className='item';
+    el.innerHTML=`<div class="thumb"><img src="${t.img}" alt="${t.title}"></div>
+      <div class="title">${t.title}</div><div class="sub">${t.sub}</div>
+      <button class="btn play" data-idx="${idx}">▶</button>`;
+    list.appendChild(el);
+  });
+
+  list.addEventListener('click',e=>{
+    const btn=e.target.closest('button[data-idx]');
+    if(btn){const i=+btn.dataset.idx; if(current===i){player.pauseVideo(); current=-1; updateButtons();} else playIndex(i);} });
+
+  document.getElementById('prev').onclick=()=>playIndex((current-1+tracks.length)%tracks.length);
+  document.getElementById('next').onclick=()=>playIndex((current+1)%tracks.length);
+  document.getElementById('play').onclick=()=>{ if(current<0) playIndex(0); else player.playVideo(); };
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
